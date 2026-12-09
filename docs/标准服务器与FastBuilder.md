@@ -1,5 +1,8 @@
 # 标准服务器（standard-server）分析
 
+> 状态说明（2026-12）：FastBuilder 用户中心与 auth 服务已关闭，本方案当前不可用。
+> 该二进制与源码仅作为 NBT 放置实现（`nbt_assigner`）的参考保留。
+
 ## 文件信息
 
 `/storage/emulated/0/standard-server_android_arm64`

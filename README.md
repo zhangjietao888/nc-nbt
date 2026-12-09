@@ -116,7 +116,7 @@ samples/                  样本统计与重新生成方法
 - 内置完整客户端与 NBT 放置实现，通过本地 HTTP 接口提供 `/place_nbt_block`、`/place_large_chest`、
   `/get_nbt_block_hash` 等能力；
 - 依赖 FastBuilder User Centre 账号与外部 auth server（`-asa/-ast`），并要求机器人在服内获得管理员权限；
-- 若 auth 体系可用，可作为外部 NBT 写入服务接入 ncbuilder；否则其开源代码可作为参考实现。
+- 依赖 FastBuilder 用户中心与 auth 服务；该服务已关闭，因此本方案当前不可用，仅保留其源码作为 `nbt_assigner` 参考实现。
 
 详见 [docs/标准服务器与FastBuilder.md](docs/标准服务器与FastBuilder.md)。
 
