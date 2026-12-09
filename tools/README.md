@@ -9,7 +9,7 @@
 | `net_redirect.sh` | Android sh | 用 `iptables -m owner --uid-owner <游戏uid>` 把游戏的 UDP 18073 定向到本机代理，避免代理自身流量被重定向 |
 | `pcap_analyze.py` | Python | 解析 classic pcap：以太网帧 + raw IP（VPN/tun）双兼容；统计 TCP/UDP 流、搜字符串、导出指定端口 UDP 载荷 |
 | `pyrpc_decode.py` | Python | 解码网易私有通道（包 ID=200，varint+MessagePack）帧，输出事件名与内容 |
-| `dbg_decode.go` | Go | 从 `NC_RECORD` 录制文件里解码 StartGame / ChunkRadiusUpdated / NetworkChunkPublisherUpdate 等关键包 |
+| `dbg_decode.go` | Go | 从 `NC_RECORD` 录制文件里解码 StartGame / ChunkRadiusUpdated / NetworkChunkPublisherUpdate 等包 |
 
 ## 典型用法
 

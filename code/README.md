@@ -10,7 +10,7 @@
 | `cmd_recinfo_main.go` | `cmd/recinfo` | 统计 `NC_RECORD` 录制文件：包 ID → 包名/数量/大小，并解码 SubChunk 结构 |
 | `cmd_cryptotest_main.go` | `cmd/cryptotest` | 用 mock 私钥 + 客户端登录包 + 握手 JWT，离线验证 `sha256(salt\|\|ECDH-X)` + AES-CTR 解密 |
 
-## 关键设计点
+## 设计点
 
 - **双进程**：gophertunnel 的网易连续 zlib 流是进程级全局状态，同一进程里同时做 listener 和 dial 会互相污染；拆成两个进程、用本机 TCP 管道转发原始包可以避开。
 - **原始包转发**：两端各自由库完成加密/压缩；中间只传「完整 Bedrock 包字节」（varint ID + payload），不做解码转换。
