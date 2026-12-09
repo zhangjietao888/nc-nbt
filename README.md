@@ -78,6 +78,9 @@ docs/
   工具与环境.md            环境、工具、变量与限制
   可复现步骤.md            各实验的命令与预期输出
   网络与抓包.md            Android 抓包、iptables 定向、conntrack
+  标准服务器与FastBuilder.md  standard-server 二进制与 HTTP 接口分析
+  标准服务器接口文档(v1.0.0).md  第三方标准服务器接口文档
+  NeOmega与周边工具.md      NeOmega 启动器与 neomega-core 参考实现
   私有通道逆向.md          网易 id=200 MessagePack 通道
   代理方案.md              官方客户端明文获取方案
 code/                     实验命令源码快照
@@ -92,6 +95,30 @@ samples/                  样本统计与重新生成方法
 - 协议格式：[docs/协议细节.md](docs/协议细节.md)
 - 抓包与定向：[docs/网络与抓包.md](docs/网络与抓包.md)
 - NBT 路径：[docs/NBT路径盘点.md](docs/NBT路径盘点.md)
+
+## 外围工具调研（2026-12）
+
+为寻找 NBT 写入的可行路径，额外分析了两类第三方产物：
+
+### 1. NeOmega 启动器与 neomega-core
+
+- `neomega-launcher`（Go，linux-arm64）只是下载器；NeOmega 无 arm64 产物，手机端无法直接运行；
+- 通过启动器定位到开源实现 `Hazelmeow/neomega-core`，其中 `minecraft/protocol/packet/py_rpc.go`
+  给出了 PyRpc 的固定常量（`Send=0x05db23ae`、`Recv=0x0094d408`）与 msgpack 载荷结构；
+- `neomega/modules/bot_action`、`cmd_sender`、`supported_nbt_data/sign_block.go` 可作为方块放置与
+  告示牌 NBT 的参考实现。
+
+详见 [docs/NeOmega与周边工具.md](docs/NeOmega与周边工具.md)。
+
+### 2. flowers-for-machines 标准服务器
+
+- `standard-server_android_arm64` 是 flowers-for-machines 的 `std_server/service` 构建产物；
+- 内置完整客户端与 NBT 放置实现，通过本地 HTTP 接口提供 `/place_nbt_block`、`/place_large_chest`、
+  `/get_nbt_block_hash` 等能力；
+- 依赖 FastBuilder User Centre 账号与外部 auth server（`-asa/-ast`），并要求机器人在服内获得管理员权限；
+- 若 auth 体系可用，可作为外部 NBT 写入服务接入 ncbuilder；否则其开源代码可作为参考实现。
+
+详见 [docs/标准服务器与FastBuilder.md](docs/标准服务器与FastBuilder.md)。
 
 ## 说明
 
