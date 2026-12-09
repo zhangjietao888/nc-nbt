@@ -79,6 +79,7 @@ docs/
   可复现步骤.md            各实验的命令与预期输出
   网络与抓包.md            Android 抓包、iptables 定向、conntrack
   标准服务器与FastBuilder.md  standard-server 二进制与 HTTP 接口分析
+  二进制静态分析.md        standard-server 的 GoReSym/objdump 逆向结果
   标准服务器接口文档(v1.0.0).md  第三方标准服务器接口文档
   NeOmega与周边工具.md      NeOmega 启动器与 neomega-core 参考实现
   私有通道逆向.md          网易 id=200 MessagePack 通道
@@ -118,7 +119,7 @@ samples/                  样本统计与重新生成方法
 - 依赖 FastBuilder User Centre 账号与外部 auth server（`-asa/-ast`），并要求机器人在服内获得管理员权限；
 - 依赖 FastBuilder 用户中心与 auth 服务；该服务已关闭，因此本方案当前不可用，仅保留其源码作为 `nbt_assigner` 参考实现。
 
-详见 [docs/标准服务器与FastBuilder.md](docs/标准服务器与FastBuilder.md)。
+详见 [docs/标准服务器与FastBuilder.md](docs/标准服务器与FastBuilder.md) 与 [docs/二进制静态分析.md](docs/二进制静态分析.md)。
 
 ## 说明
 
