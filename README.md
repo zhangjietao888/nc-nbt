@@ -6,6 +6,11 @@
 
 本仓库记录导入时保留方块实体 NBT 相关的实验代码、工具、复现步骤与结论。
 
+> **2026-12-19 重大修订**：后续发现 nc 在登录完成后没有消费 `ReadPacket()`，
+> 早期所有“点击后服务端没有回 `ContainerOpen` / `OpenSign` / 背包不更新”的结论
+> 都可能受此影响、需要修复收包后重测。最新物品 NBT 线上编码、`InventoryContent`
+> 解码修复与铁砧改名请求见 [docs/2026-12-19-物品NBT与收包修复.md](docs/2026-12-19-物品NBT与收包修复.md)。
+
 ## 研究范围
 
 ncbuilder 导入建筑时需要写入方块实体 NBT，包括：
@@ -120,6 +125,33 @@ samples/                  样本统计与重新生成方法
 - 依赖 FastBuilder 用户中心与 auth 服务；该服务已关闭，因此本方案当前不可用，仅保留其源码作为 `nbt_assigner` 参考实现。
 
 详见 [docs/标准服务器与FastBuilder.md](docs/标准服务器与FastBuilder.md) 与 [docs/二进制静态分析.md](docs/二进制静态分析.md)。
+
+## 2026-12-19：物品 NBT 线上编码与收包修复
+
+- **早期结论修订**：gophertunnel 的 `PacketHook` 只在登录阶段拦截内部消费的包；
+  登录完成后的 `ContainerOpen`、`InventoryContent`、`InventorySlot`、`InventoryTransaction`、
+  `ItemStackResponse` 等都在 `ReadPacket()` 队列里等待读取。nc 原来没有后台读包协程，
+  导致这些包全部积压，形成“服务端没回包/背包不更新”的假阴性。修复为 `inboundPump()` 后已能实时收到。
+- **网易 1.21.130 的 InventoryContent 物品编码**：
+  - 空槽用 `NetworkID = -1`（单字节 `0x01`），不是 0；标准 reader 只把 0 当空气会 EOF；
+  - 钻石剑 ItemInstance 实测：`NetworkID=348`（zigzag `b8 05`）、`Count=1`、`Metadata=0`、
+    `hasNetID=true`、`StackNetworkID` 动态（示例 566，zigzag `ec 08`）、`BlockRuntimeID=0`；
+  - `extraData` 长度 28：`int16(-1) + byte(version=1) + NBT(TAG_Compound, TAG_Int "Damage"=0)`；
+    标准 NBT 读取报 `unexpected buffer end during operation: 'ReadTag'`，当前用 `NC_SKIP_ITEM_NBT=1`
+    跳过 extraData，发 `UseItem/MobEquipment` 时为普通钻石剑补 `Damage/RepairCost`。
+- **/give 后确有 InventoryContent**：实测 7 秒内原始 S2C 记录增长 5960 字节，新增
+  `InventoryTransaction(30)`、`InventoryContent(49)×5`、`id 48` 等；`WindowID=0` 共 36 格，
+  钻石剑在 `slot 0`，`StackNetworkID` 随会话变化（见过 516/520/533/566/593 等）。
+  `WindowID 120/124/127/119` 是装备/扩展/副手等空窗口。
+- **官方 1.21.130 改名抓包**：`FilterStrings=["1122"]`、`FilterCause=3`；铁砧输入 `0/1`、
+  产出 `61/50`、放回 `12/0`；改名请求含 `CraftRecipeOptional + Consume(0/1, 真实SN) + Place(61/50, SN=-RequestID → 12/0)`。
+  官方点击 `BlockRuntimeID=2412608681`（不是调色板里的 6521），`HeldItem.StackNetworkID=0`。
+- **当前状态**：已修复收包与物理解码，能拿到背包快照；仍未收到 `ContainerOpen`，
+  点击后偶发空 `InventoryContent` 覆盖背包，改名尚未成功。下一步按 flowers-for-machines v1.7.2
+  的 `bot_click.go` / `Renaming.Make` 与 1.21.130 抓包逐字段对齐。
+
+完整数据、字节布局、复现环境变量和证据文件见
+[docs/2026-12-19-物品NBT与收包修复.md](docs/2026-12-19-物品NBT与收包修复.md)。
 
 ## 说明
 

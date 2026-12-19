@@ -150,3 +150,62 @@ DumpPath: os.Getenv("NC_DUMP"),
 | `cmd/proxy2` | 双进程实时代理：客户端侧 listener + 上游 dial |
 | `cmd/recinfo` | 录制包统计（包 ID → 包名 / 大小分布） |
 | `cmd/cryptotest` | 离线验证加密密钥推导与解密 |
+
+## 9. 物品 NBT / InventoryContent 相关补丁（2026-12-19）
+
+### 9.1 `third_party/gophertunnel/minecraft/protocol/reader.go`
+
+网易 1.21.130 的 `InventoryContent` 物品编码与旧标准 reader 有两处不一致：
+
+```go
+// 空槽在线上用 NetworkID = -1（单字节 0x01）表示，不是 0。
+if x.NetworkID == 0 || x.NetworkID == -1 {
+    // 按空气处理
+}
+
+// Reader.ItemInstance 的 extraData 是 int16(-1)+byte(version=1)+小端 NBT，
+// 标准 NBT 解析会报 unexpected buffer end during operation: 'ReadTag'。
+// 只需要 ItemType/Count/StackNetworkID 时可跳过 extraData 解析。
+r.ByteSlice(&extraData)
+if os.Getenv("NC_SKIP_ITEM_NBT") != "" {
+    x.NBTData = nil
+    x.CanBePlacedOn = nil
+    x.CanBreak = nil
+    return
+}
+```
+
+跳过 NBT 后在发送 `UseItem`/`MobEquipment` 时为普通钻石剑补回
+`NBTData: {"Damage": int32(0), "RepairCost": int32(0)}`。
+
+### 9.2 `internal/dial/dial.go`：登录后收包泵
+
+gophertunnel `PacketHook` 只在登录阶段拦截内部消费的包，`ContainerOpen` /
+`InventoryContent` / `InventorySlot` / `InventoryTransaction` / `ItemStackResponse`
+等游戏包进入 `ReadPacket()` 队列。nc 原来没有消费者，导致全部积压。
+
+```go
+func (c *Conn) inboundPump() {
+    for {
+        pk, err := c.inner.ReadPacket()
+        if err != nil { return }
+        c.dispatchInbound(pk)
+    }
+}
+// Dial 成功返回前：
+go c.inboundPump()
+```
+
+这条修复会影响本仓库早期所有“按键点击/开容器/开告示牌没有响应”的结论；
+需要在修复后的 nc 上重测。
+
+### 9.3 点击与改名相关（待完成验证）
+
+- `MovePlayer` 只接受本机 `EntityRuntimeID`（同会话会收到其他实体 eid 的 MovePlayer，
+  原逻辑会把它当成自己的坐标）；
+- `NC_USE_EXISTING=1` 时开窗前不再 `clearHand()`（原逻辑会 `replaceitem ... air` 清掉物品）；
+- 开窗前先发 `PlayerHotBar/MobEquipment` 选中物品所在热栏槽；
+- `UseItem.HeldItem.StackNetworkID=0`、`HasNetworkID=false`；
+- `BlockRuntimeID` 用官方抓包的 `2412608681`（调色板 `FindByName("anvil")` 得到 6521 不是同一个值）；
+- 改名 `ItemStackRequest`：`Place(29/slot→0/1)`，随后 `CraftRecipeOptional{0,0}+Consume(0/1)+Place(61/50→12/0)`，
+  `FilterStrings=[新名字]`、`FilterCause=3`，产出 SN 用 RequestID。
